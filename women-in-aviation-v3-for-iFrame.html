@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Women in Aviation — Interactive Companion</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0A1118; }
+  ::-webkit-scrollbar-thumb { background: #2A3A4A; border-radius: 3px; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: linear-gradient(180deg, #0A1118 0%, #0F1923 50%, #0A1118 100%);
+    color: #E8E0D0;
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+
+  .wia-container { max-width: 960px; margin: 0 auto; }
+
+  /* ---- HEADER ---- */
+  .wia-header { text-align: center; margin-bottom: 48px; }
+  .wia-eyebrow {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.2em;
+    text-transform: uppercase; color: #C8A961; margin-bottom: 12px;
+  }
+  .wia-title {
+    font-family: 'Playfair Display', serif; font-weight: 900;
+    font-size: clamp(28px, 5vw, 42px); line-height: 1.15; margin-bottom: 12px;
+    background: linear-gradient(135deg, #E8E0D0 0%, #C8A961 50%, #E8E0D0 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .wia-subtitle {
+    font-size: 15px; color: #6A7A8A; max-width: 520px;
+    margin: 0 auto; line-height: 1.6; padding: 0 8px;
+  }
+
+  /* ---- TABS ---- */
+  .wia-tabs {
+    display: flex; gap: 4px; margin-bottom: 32px;
+    background: #0D1520; border-radius: 10px; padding: 4px;
+    border: 1px solid #1E2D3D;
+  }
+  .wia-tab {
+    flex: 1; padding: 12px 16px; border: none; border-radius: 8px;
+    cursor: pointer; font-size: 13px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; letter-spacing: 0.02em;
+    transition: all 0.25s ease; background: transparent; color: #4A5A6A;
+  }
+  .wia-tab.active {
+    background: linear-gradient(135deg, #1A2A3A, #1E3040);
+    color: #E8E0D0; box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+
+  /* ---- TAB PANELS ---- */
+  .wia-panel { display: none; animation: fadeIn 0.4s ease; }
+  .wia-panel.active { display: block; }
+
+  /* ---- PROFILE CARDS ---- */
+  .wia-cards { display: flex; gap: 12px; margin-bottom: 32px; }
+  .wia-card {
+    flex: 1 1 0; min-width: 200px; padding: 24px 20px;
+    background: #111A24; border: 1px solid #1E2D3D; border-radius: 12px;
+    cursor: pointer; transition: all 0.35s ease; position: relative; overflow: hidden;
+  }
+  .wia-card:hover { border-color: #2E3D4D; }
+  .wia-card.active { transform: translateY(-4px); }
+  .wia-card-bar {
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .wia-card.active .wia-card-bar { opacity: 1; }
+  .wia-card-icon {
+    font-size: 28px; margin-bottom: 8px; opacity: 0.4; transition: opacity 0.3s;
+  }
+  .wia-card.active .wia-card-icon { opacity: 1; }
+  .wia-card-name {
+    font-family: 'Playfair Display', serif; font-size: 18px;
+    font-weight: 700; color: #7A8A9A; margin-bottom: 4px; transition: color 0.3s;
+  }
+  .wia-card.active .wia-card-name { color: #E8E0D0; }
+  .wia-card-years {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.02em;
+    margin-bottom: 8px; transition: color 0.3s; color: #4A5A6A;
+  }
+  .wia-card-tagline {
+    font-size: 13px; color: #4A5A6A; line-height: 1.5; transition: color 0.3s;
+  }
+  .wia-card.active .wia-card-tagline { color: #A0B0C0; }
+
+  /* ---- DETAIL PANEL ---- */
+  .wia-detail {
+    background: #111A24; border-radius: 12px; padding: 32px 28px;
+    animation: fadeIn 0.35s ease;
+  }
+  .wia-achievement {
+    border-radius: 8px; padding: 16px 20px; margin-bottom: 28px;
+  }
+  .wia-achievement-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; margin-bottom: 6px;
+  }
+  .wia-achievement-text { font-size: 15px; color: #D0DFEF; line-height: 1.5; }
+
+  .wia-detail-body { display: flex; gap: 32px; }
+  .wia-timeline-col { flex: 1 1 400px; min-width: 0; }
+  .wia-sidebar-col { flex: 0 1 240px; min-width: 0; }
+
+  .wia-section-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: #5A6A7A; margin-bottom: 12px;
+  }
+  .wia-section-label.timeline-label { margin-bottom: 20px; }
+
+  /* Timeline */
+  .wia-timeline { position: relative; padding-left: 24px; }
+  .wia-timeline-line {
+    position: absolute; left: 6px; top: 4px; bottom: 4px; width: 1px;
+  }
+  .wia-timeline-item {
+    display: flex; gap: 12px; margin-bottom: 14px; position: relative;
+    flex-wrap: wrap; opacity: 0; transform: translateX(-8px);
+    animation: fadeSlideIn 0.4s ease forwards;
+  }
+  .wia-timeline-dot {
+    position: absolute; left: -21px; top: 6px; width: 7px; height: 7px;
+    border-radius: 50%;
+  }
+  .wia-timeline-year {
+    min-width: 85px; font-size: 11px; font-family: 'DM Mono', monospace;
+    font-weight: 500; padding-top: 2px;
+  }
+  .wia-timeline-event {
+    font-size: 13px; color: #B0C0D0; line-height: 1.5; flex: 1; min-width: 0;
+  }
+
+  /* Aircraft tags */
+  .wia-aircraft-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 24px; }
+  .wia-aircraft-tag {
+    padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 500;
+  }
+
+  /* Fun fact */
+  .wia-funfact {
+    font-size: 13px; color: #8A9AAA; line-height: 1.6; font-style: italic;
+  }
+
+  /* Quote */
+  .wia-quote {
+    margin-top: 24px; padding: 16px 20px; border-radius: 0 8px 8px 0;
+    border-left-width: 3px; border-left-style: solid;
+  }
+  .wia-quote-text {
+    font-size: 14px; color: #D0DFEF; line-height: 1.7;
+    font-family: 'Playfair Display', serif; font-style: italic;
+  }
+  .wia-quote-attr { margin-top: 8px; font-size: 11px; font-weight: 600; }
+
+  /* ---- COMPARISON TABLE ---- */
+  .wia-table-wrap {
+    overflow-x: auto; border-radius: 8px; -webkit-overflow-scrolling: touch;
+  }
+  .wia-table {
+    width: 100%; min-width: 560px; border-collapse: separate;
+    border-spacing: 0; font-size: 13px;
+  }
+  .wia-table thead th {
+    padding: 14px 12px; text-align: left; background: #0D1520;
+  }
+  .wia-table thead th:first-child {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: #4A5A6A;
+    border-bottom: 1px solid #1E2D3D; border-top-left-radius: 8px;
+    min-width: 90px; position: sticky; left: 0; z-index: 2;
+  }
+  .wia-table thead th.col-header {
+    min-width: 150px;
+  }
+  .wia-table thead th:last-child { border-top-right-radius: 8px; }
+  .wia-table .col-header-name {
+    font-size: 14px; font-family: 'Playfair Display', serif; font-weight: 700;
+  }
+  .wia-table tbody td {
+    padding: 10px 12px; color: #B0C0D0; border-bottom: 1px solid #1A2535;
+    line-height: 1.5; font-size: 12px;
+  }
+  .wia-table tbody td:first-child {
+    color: #7A8A9A; font-weight: 600; font-size: 11px;
+    letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap;
+    position: sticky; left: 0; z-index: 1;
+  }
+  .wia-table tbody tr:nth-child(odd) td { background: #0F1923; }
+  .wia-table tbody tr:nth-child(even) td { background: #111C28; }
+  .wia-swipe-hint {
+    text-align: center; margin-top: 12px; font-size: 11px; color: #3A4A5A;
+    display: none;
+  }
+
+  /* ---- MAP ---- */
+  .wia-map-wrap {
+    position: relative; border-radius: 10px; overflow: hidden;
+    border: 1px solid #1E2D3D;
+  }
+  .wia-map-overlay {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 1000;
+    padding: 12px 16px;
+    background: linear-gradient(to bottom, #0F1923ee 60%, transparent);
+    pointer-events: none;
+  }
+  .wia-map-title {
+    font-size: 13px; font-family: 'Playfair Display', serif;
+    font-weight: 700; color: #6B8F71;
+  }
+  .wia-map-sub {
+    font-size: 11px; color: #4A6B4F; margin-top: 2px;
+  }
+  #wia-leaflet-map { width: 100%; height: 420px; background: #0A1118; }
+
+  .wia-stops-grid {
+    margin-top: 16px; display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px;
+  }
+  .wia-stop {
+    padding: 8px 12px; background: #0F1923; border: 1px solid #1E2D3D;
+    border-radius: 6px; cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .wia-stop:hover, .wia-stop.active { background: #1A2A38; border-color: #6B8F71; }
+  .wia-stop-num {
+    font-size: 10px; font-weight: 700; font-family: 'DM Mono', monospace;
+    color: #6B8F71; min-width: 16px;
+  }
+  .wia-stop-num.return { color: #C8A961; }
+  .wia-stop-name {
+    font-size: 12px; color: #A0B0C0; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  /* ---- FOOTER ---- */
+  .wia-footer {
+    margin-top: 48px; padding-top: 20px; border-top: 1px solid #1A2535;
+    text-align: center; font-size: 11px; color: #3A4A5A;
+  }
+
+  /* ---- ANIMATIONS ---- */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ---- LEAFLET OVERRIDES ---- */
+  .dark-tooltip { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
+  .dark-tooltip::before { display: none !important; }
+  .leaflet-control-zoom a {
+    background: #0F1923 !important; color: #6B8F71 !important;
+    border-color: #1E2D3D !important; width: 30px !important; height: 30px !important;
+    line-height: 30px !important; font-size: 14px !important;
+  }
+  .leaflet-control-zoom a:hover { background: #1A2A38 !important; }
+  .leaflet-control-attribution {
+    font-size: 9px !important; background: #0F192399 !important; color: #3A4A5A !important;
+  }
+  .leaflet-control-attribution a { color: #4A6B4F !important; }
+
+  /* ---- MOBILE (< 640px) ---- */
+  @media (max-width: 639px) {
+    body { padding: 24px 12px; }
+    .wia-header { margin-bottom: 28px; }
+    .wia-subtitle { font-size: 13px; }
+    .wia-tabs { margin-bottom: 20px; }
+    .wia-tab { padding: 10px 8px; font-size: 12px; }
+
+    .wia-cards { flex-direction: column; gap: 8px; margin-bottom: 20px; }
+    .wia-card {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 16px; min-width: unset;
+    }
+    .wia-card.active { transform: none; }
+    .wia-card-icon { font-size: 22px; margin-bottom: 0; flex-shrink: 0; }
+    .wia-card-content { flex: 1; min-width: 0; }
+    .wia-card-name-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .wia-card-name { font-size: 15px; margin-bottom: 0; }
+    .wia-card-years { font-size: 11px; margin-bottom: 0; }
+    .wia-card-tagline { font-size: 12px; margin-top: 3px; line-height: 1.4; }
+
+    .wia-detail { padding: 20px 16px; }
+    .wia-achievement { padding: 12px 14px; margin-bottom: 20px; }
+    .wia-achievement-text { font-size: 14px; }
+    .wia-detail-body { flex-direction: column; gap: 24px; }
+    .wia-sidebar-col { flex: 1 1 auto; }
+    .wia-quote { padding: 14px 16px; }
+    .wia-quote-text { font-size: 13px; }
+
+    .wia-swipe-hint { display: block; }
+
+    #wia-leaflet-map { height: 280px; }
+    .wia-stops-grid { grid-template-columns: repeat(2, 1fr); }
+    .wia-stop { padding: 6px 8px; }
+    .wia-stop-name { font-size: 11px; }
+    .wia-footer { margin-top: 32px; }
+  }
+
+  /* ---- TABLET (640–859px) ---- */
+  @media (min-width: 640px) and (max-width: 859px) {
+    .wia-detail-body { flex-direction: column; gap: 24px; }
+    .wia-sidebar-col { flex: 1 1 auto; }
+    #wia-leaflet-map { height: 350px; }
+  }
+</style>
+</head>
+<body>
+<div class="wia-container">
+
+  <!-- Header -->
+  <div class="wia-header">
+    <div class="wia-eyebrow">Pioneers of the Sky</div>
+    <h1 class="wia-title">Women in Aviation</h1>
+    <p class="wia-subtitle">Three remarkable aviators who shattered barriers — from the cockpit of the Concorde to a kamikaze mission on September 11th.</p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="wia-tabs">
+    <button class="wia-tab active" data-tab="profiles">Profiles</button>
+    <button class="wia-tab" data-tab="compare">Quick Facts</button>
+    <button class="wia-tab" data-tab="route">Mock's Route</button>
+  </div>
+
+  <!-- Profiles Panel -->
+  <div class="wia-panel active" id="panel-profiles">
+    <div class="wia-cards" id="wia-cards"></div>
+    <div class="wia-detail" id="wia-detail"></div>
+  </div>
+
+  <!-- Compare Panel -->
+  <div class="wia-panel" id="panel-compare">
+    <div class="wia-table-wrap">
+      <table class="wia-table" id="wia-compare-table"></table>
+    </div>
+    <div class="wia-swipe-hint">← Swipe to see all columns →</div>
+  </div>
+
+  <!-- Route Panel -->
+  <div class="wia-panel" id="panel-route">
+    <div class="wia-map-wrap">
+      <div class="wia-map-overlay">
+        <div class="wia-map-title">Mock's Circumnavigation — March 19 to April 17, 1964</div>
+        <div class="wia-map-sub">29 days · 21 stops · ~22,860 miles · Cessna 180 "Spirit of Columbus"</div>
+      </div>
+      <div id="wia-leaflet-map"></div>
+    </div>
+    <div class="wia-stops-grid" id="wia-stops-grid"></div>
+  </div>
+
+  <div class="wia-footer">Interactive companion to "Women in Aviation" · PAI Consulting</div>
+</div>
+
+<script>
+(function() {
+  /* ============ DATA ============ */
+  const aviators = [
+    {
+      id: "harmer", name: "Barbara Harmer", years: "1953–2011", born: "United Kingdom",
+      tagline: "First woman First Officer on Concorde",
+      achievement: "First woman to serve as First Officer on a Concorde flight (1993)",
+      career: [
+        { year: "~1973", event: "Began air traffic control training at Gatwick Airport" },
+        { year: "1982", event: "Earned commercial pilot license" },
+        { year: "~1983", event: "Hired by Genair — flew Short 330 turboprops" },
+        { year: "~1985", event: "Joined British Caledonian — flew BAC One-Elevens, then DC-10s" },
+        { year: "1987", event: "British Caledonian merged with British Airways" },
+        { year: "1993", event: "First woman First Officer on Concorde" },
+        { year: "2003", event: "Concorde retired — transitioned to Boeing 777" },
+        { year: "2009", event: "Retired from British Airways" },
+      ],
+      aircraft: ["Short 330", "BAC One-Eleven", "DC-10", "Concorde", "Boeing 777"],
+      quote: null, color: "#C8A961", accentDark: "#A68B3E", icon: "✦",
+      funFact: "Started her career as a hairdresser, leaving school at 15 — then sent over 100 applications before landing her first airline job.",
+    },
+    {
+      id: "mock", name: "Geraldine Mock", years: "1925–2014", born: "United States",
+      tagline: "First woman to fly solo around the world",
+      achievement: "First woman to circumnavigate the globe by airplane (1964)",
+      career: [
+        { year: "~1930s", event: "First flight as a child passenger in a Ford Tri-Motor" },
+        { year: "~1943", event: "Studied aeronautical engineering at Ohio State University" },
+        { year: "1958", event: "Earned private pilot certificate" },
+        { year: "Mar 19, 1964", event: "Departed Columbus, Ohio in Spirit of Columbus" },
+        { year: "Apr 17, 1964", event: "Returned to Columbus — 29 days, 21 stops, ~22,860 miles" },
+        { year: "1970", event: "Published Three-Eight Charlie (book about the flight)" },
+      ],
+      aircraft: ["Ford Tri-Motor (passenger)", "Cessna 180 Skywagon"],
+      quote: null, color: "#6B8F71", accentDark: "#4A6B4F", icon: "◈",
+      funFact: "Her husband jokingly suggested she fly around the world when she said she was bored. She took him seriously.",
+    },
+    {
+      id: "penney", name: "Heather Penney", years: "b. 1974", born: "United States",
+      tagline: "9/11 fighter pilot — ordered to ram Flight 93",
+      achievement: "Scrambled unarmed on 9/11 with orders to intercept United Flight 93",
+      career: [
+        { year: "~1996", event: "Graduated Purdue University (literature major, earned pilot's license)" },
+        { year: "~1997", event: "Joined USAF — among first women eligible for combat missions" },
+        { year: "~1999", event: "Assigned to DC Air National Guard at Andrews AFB" },
+        { year: "Sep 11, 2001", event: "Scrambled in unarmed F-16 to intercept Flight 93" },
+        { year: "Present", event: "Works as a defense policy expert" },
+      ],
+      aircraft: ["F-16 Fighting Falcon"],
+      quote: "There are things in this world that are more important than ourselves. We belong to something greater than ourselves.",
+      color: "#7B8EAD", accentDark: "#5A6D8C", icon: "◆",
+      funFact: "She was the only woman in her fighter-pilot training class — and the only woman in her Air National Guard squadron.",
+    },
+  ];
+
+  const mockRoute = [
+    { name: "Columbus, OH", lat: 39.96, lng: -82.99, stop: 1 },
+    { name: "Bermuda", lat: 32.32, lng: -64.75, stop: 2 },
+    { name: "Santa Maria, Azores", lat: 36.97, lng: -25.17, stop: 3 },
+    { name: "Casablanca", lat: 33.57, lng: -7.59, stop: 4 },
+    { name: "Bone, Algeria", lat: 36.9, lng: 7.77, stop: 5 },
+    { name: "Tripoli", lat: 32.9, lng: 13.18, stop: 6 },
+    { name: "Cairo", lat: 30.05, lng: 31.24, stop: 7 },
+    { name: "Dhahran", lat: 26.27, lng: 50.21, stop: 8 },
+    { name: "Karachi", lat: 24.86, lng: 67.01, stop: 9 },
+    { name: "Delhi", lat: 28.56, lng: 77.1, stop: 10 },
+    { name: "Calcutta", lat: 22.65, lng: 88.45, stop: 11 },
+    { name: "Bangkok", lat: 13.69, lng: 100.75, stop: 12 },
+    { name: "Manila", lat: 14.51, lng: 121.02, stop: 13 },
+    { name: "Guam", lat: 13.44, lng: 144.79, stop: 14 },
+    { name: "Wake Island", lat: 19.28, lng: 166.65, stop: 15 },
+    { name: "Honolulu", lat: 21.32, lng: -157.92, stop: 16 },
+    { name: "Oakland, CA", lat: 37.72, lng: -122.22, stop: 17 },
+    { name: "Tucson, AZ", lat: 32.12, lng: -110.93, stop: 18 },
+    { name: "Bowling Green, KY", lat: 36.96, lng: -86.44, stop: 19 },
+    { name: "Columbus, OH", lat: 39.96, lng: -82.99, stop: 20, isReturn: true },
+  ];
+
+  const compareRows = [
+    { label: "Lived", values: ["1953–2011", "1925–2014", "b. 1974"] },
+    { label: "Country", values: ["United Kingdom", "United States", "United States"] },
+    { label: "Key Achievement", values: ["First woman First Officer on Concorde", "First woman to fly solo around the world", "Scrambled unarmed on 9/11 to intercept Flight 93"] },
+    { label: "Year", values: ["1993", "1964", "2001"] },
+    { label: "Primary Aircraft", values: ["Concorde, Boeing 777", "Cessna 180 Skywagon", "F-16 Fighting Falcon"] },
+    { label: "Career Path", values: ["Hairdresser → ATC → Commercial pilot", "Engineering student → Private pilot → Record-setter", "USAF fighter pilot → Defense policy expert"] },
+    { label: "Overcame", values: ["100+ rejected job applications", "No woman had ever done it before", "Unarmed aircraft, no time to arm"] },
+  ];
+
+  /* ============ STATE ============ */
+  let activeTab = "profiles";
+  let activeAviator = 0;
+  let activeStop = null;
+  let leafletMap = null;
+  let leafletMarkers = [];
+  let mapInitialized = false;
+
+  /* ============ TABS ============ */
+  document.querySelectorAll(".wia-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll(".wia-tab").forEach(t => t.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".wia-panel").forEach(p => p.classList.remove("active"));
+      document.getElementById("panel-" + activeTab).classList.add("active");
+      if (activeTab === "route" && !mapInitialized) initMap();
+    });
+  });
+
+  /* ============ PROFILE CARDS ============ */
+  function renderCards() {
+    const container = document.getElementById("wia-cards");
+    container.innerHTML = aviators.map((a, i) => {
+      const isActive = i === activeAviator;
+      return `<div class="wia-card ${isActive ? 'active' : ''}" data-index="${i}"
+        style="background:${isActive ? `linear-gradient(165deg, #141E2B 0%, ${a.accentDark}22 100%)` : '#111A24'};
+               border-color:${isActive ? a.color + '66' : '#1E2D3D'};
+               box-shadow:${isActive ? `0 8px 32px ${a.color}15` : 'none'};">
+        <div class="wia-card-bar" style="background:linear-gradient(90deg, transparent, ${a.color}, transparent);"></div>
+        <div class="wia-card-icon">${a.icon}</div>
+        <div class="wia-card-content">
+          <div class="wia-card-name-row">
+            <div class="wia-card-name">${a.name}</div>
+            <div class="wia-card-years" style="color:${isActive ? a.color : '#4A5A6A'};">${a.years}</div>
+          </div>
+          <div class="wia-card-tagline">${a.tagline}</div>
+        </div>
+      </div>`;
+    }).join("");
+
+    container.querySelectorAll(".wia-card").forEach(card => {
+      card.addEventListener("click", () => {
+        activeAviator = parseInt(card.dataset.index);
+        renderCards();
+        renderDetail();
+      });
+    });
+  }
+
+  /* ============ DETAIL PANEL ============ */
+  function renderDetail() {
+    const a = aviators[activeAviator];
+    const detail = document.getElementById("wia-detail");
+    detail.style.borderColor = a.color + "33";
+
+    const timelineItems = a.career.map((item, i) => {
+      const isLast = i === a.career.length - 1;
+      return `<div class="wia-timeline-item" style="animation-delay:${i * 0.06}s;">
+        <div class="wia-timeline-dot" style="background:${isLast ? a.color : '#2A3A4A'};border:1.5px solid ${a.color}88;"></div>
+        <div class="wia-timeline-year" style="color:${a.color};">${item.year}</div>
+        <div class="wia-timeline-event">${item.event}</div>
+      </div>`;
+    }).join("");
+
+    const aircraftTags = a.aircraft.map(ac =>
+      `<span class="wia-aircraft-tag" style="background:${a.color}15;border:1px solid ${a.color}30;color:${a.color};">${ac}</span>`
+    ).join("");
+
+    const quoteHtml = a.quote ? `
+      <div class="wia-quote" style="border-left-color:${a.color};background:${a.color}08;">
+        <div class="wia-quote-text">"${a.quote}"</div>
+        <div class="wia-quote-attr" style="color:${a.color};">— ${a.name}</div>
+      </div>` : "";
+
+    detail.innerHTML = `
+      <div class="wia-achievement" style="background:linear-gradient(135deg, ${a.accentDark}22, transparent);border:1px solid ${a.color}22;">
+        <div class="wia-achievement-label" style="color:${a.color};">Defining Achievement</div>
+        <div class="wia-achievement-text">${a.achievement}</div>
+      </div>
+      <div class="wia-detail-body">
+        <div class="wia-timeline-col">
+          <div class="wia-section-label timeline-label">Career Timeline</div>
+          <div class="wia-timeline">
+            <div class="wia-timeline-line" style="background:linear-gradient(to bottom, ${a.color}44, transparent);"></div>
+            ${timelineItems}
+          </div>
+        </div>
+        <div class="wia-sidebar-col">
+          <div class="wia-section-label">Aircraft Flown</div>
+          <div class="wia-aircraft-tags">${aircraftTags}</div>
+          <div class="wia-section-label">Did You Know?</div>
+          <div class="wia-funfact">${a.funFact}</div>
+          ${quoteHtml}
+        </div>
+      </div>`;
+  }
+
+  /* ============ COMPARISON TABLE ============ */
+  function renderTable() {
+    const table = document.getElementById("wia-compare-table");
+    const headerCells = [`<th>&nbsp;</th>`].concat(
+      aviators.map((a, i) =>
+        `<th class="col-header" style="border-bottom:2px solid ${a.color}66;">
+          <span class="col-header-name" style="color:${a.color};">${a.name}</span>
+        </th>`)
+    ).join("");
+
+    const bodyRows = compareRows.map(row => {
+      const cells = [`<td>${row.label}</td>`].concat(
+        row.values.map(v => `<td>${v}</td>`)
+      ).join("");
+      return `<tr>${cells}</tr>`;
+    }).join("");
+
+    table.innerHTML = `<thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody>`;
+  }
+
+  /* ============ STOPS GRID ============ */
+  function renderStops() {
+    const grid = document.getElementById("wia-stops-grid");
+    grid.innerHTML = mockRoute.map((stop, i) => `
+      <div class="wia-stop ${activeStop === i ? 'active' : ''}" data-stop="${i}">
+        <span class="wia-stop-num ${stop.isReturn ? 'return' : ''}">${stop.stop}</span>
+        <span class="wia-stop-name">${stop.name}</span>
+      </div>`
+    ).join("");
+
+    grid.querySelectorAll(".wia-stop").forEach(el => {
+      const idx = parseInt(el.dataset.stop);
+      el.addEventListener("mouseenter", () => highlightStop(idx));
+      el.addEventListener("mouseleave", () => highlightStop(null));
+      el.addEventListener("click", () => highlightStop(activeStop === idx ? null : idx));
+    });
+  }
+
+  function highlightStop(idx) {
+    activeStop = idx;
+    // Update stop grid highlights
+    document.querySelectorAll(".wia-stop").forEach((el, i) => {
+      el.classList.toggle("active", i === idx);
+    });
+    // Update map markers
+    leafletMarkers.forEach((marker, i) => {
+      const point = mockRoute[i];
+      const isStart = i === 0 || point.isReturn;
+      const isActive = i === idx;
+      const sz = isActive ? 16 : isStart ? 14 : 10;
+      marker.setIcon(L.divIcon({
+        className: "route-marker",
+        html: `<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${isActive ? '#fff' : isStart ? '#C8A961' : '#6B8F71'};border:2px solid ${isActive ? '#6B8F71' : isStart ? '#E8D590' : '#8FB896'};box-shadow:0 0 ${isActive ? 16 : 8}px ${isActive ? '#6B8F71' : isStart ? '#C8A96166' : '#6B8F7144'};transition:all 0.2s;"></div>`,
+        iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2],
+      }));
+      if (isActive) marker.openTooltip(); else marker.closeTooltip();
+    });
+  }
+
+  /* ============ LEAFLET MAP ============ */
+  function initMap() {
+    if (mapInitialized) return;
+    mapInitialized = true;
+
+    leafletMap = L.map("wia-leaflet-map", {
+      center: [25, 30], zoom: 2, minZoom: 2, maxZoom: 6,
+      zoomControl: false, attributionControl: false,
+    });
+    L.control.zoom({ position: "bottomright" }).addTo(leafletMap);
+    L.control.attribution({ position: "bottomleft", prefix: false })
+      .addAttribution('&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>')
+      .addTo(leafletMap);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+      subdomains: "abcd", maxZoom: 19,
+    }).addTo(leafletMap);
+
+    // Route segments (handle dateline crossing)
+    const segments = [[]];
+    for (let i = 0; i < mockRoute.length; i++) {
+      if (i > 0 && Math.abs(mockRoute[i].lng - mockRoute[i - 1].lng) > 180) {
+        segments.push([]);
+      }
+      segments[segments.length - 1].push([mockRoute[i].lat, mockRoute[i].lng]);
+    }
+    const lineStyle = { color: "#6B8F71", weight: 2.5, opacity: 0.7, dashArray: "8, 5" };
+    segments.forEach(seg => { if (seg.length > 1) L.polyline(seg, lineStyle).addTo(leafletMap); });
+
+    // Markers
+    leafletMarkers = mockRoute.map((point, i) => {
+      const isStart = i === 0 || point.isReturn;
+      const sz = isStart ? 14 : 10;
+      const icon = L.divIcon({
+        className: "route-marker",
+        html: `<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${isStart ? '#C8A961' : '#6B8F71'};border:2px solid ${isStart ? '#E8D590' : '#8FB896'};box-shadow:0 0 8px ${isStart ? '#C8A96166' : '#6B8F7144'};transition:all 0.2s;"></div>`,
+        iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2],
+      });
+      const marker = L.marker([point.lat, point.lng], { icon }).addTo(leafletMap);
+      marker.bindTooltip(
+        `<div style="font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;color:#E8E0D0;background:#0F1923;border:1px solid #6B8F7155;border-radius:6px;padding:6px 10px;box-shadow:0 4px 12px rgba(0,0,0,0.4);white-space:nowrap;"><span style="color:#6B8F71;font-family:'DM Mono',monospace;font-size:10px;margin-right:6px;">${point.stop}</span>${point.name}</div>`,
+        { direction: "top", offset: [0, -8], className: "dark-tooltip" }
+      );
+      marker.on("mouseover", () => highlightStop(i));
+      marker.on("mouseout", () => highlightStop(null));
+      marker.on("click", () => highlightStop(activeStop === i ? null : i));
+      return marker;
+    });
+
+    // Force resize recalculation after first render
+    setTimeout(() => leafletMap.invalidateSize(), 200);
+  }
+
+  /* ============ INIT ============ */
+  renderCards();
+  renderDetail();
+  renderTable();
+  renderStops();
+})();
+</script>
+</body>
+</html>
